@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora interactiva</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #1e3a5f, #3b82f6);
+    }
+
+    .tarjeta {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      padding: 32px 28px;
+      border-radius: 18px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    h1 { color: #1e3a5f; font-size: 24px; text-align: center; }
+    .subtitulo { color: #64748b; font-size: 14px; text-align: center; margin: 6px 0 24px; }
+
+    label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+
+    .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: #3b82f6; }
+    input.invalido { border-color: #dc2626; background: #fef2f2; }
+
+    .botones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+    .botones button {
+      padding: 16px 0;
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      background: #3b82f6;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .botones button:hover { background: #2563eb; }
+    .botones button:active { transform: scale(0.95); }
+
+    #btnLimpiar {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #475569;
+      background: #f1f5f9;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    #btnLimpiar:hover { background: #e2e8f0; }
+
+    .pantalla {
+      margin-top: 22px;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+    }
+    .pantalla .operacion { font-size: 15px; color: #64748b; min-height: 20px; }
+    .pantalla .valor { font-size: 40px; font-weight: 700; color: #1e293b; margin-top: 4px; word-break: break-all; }
+
+    .pantalla.ok    { background: #eff6ff; border-color: #3b82f6; }
+    .pantalla.error { background: #fee2e2; border-color: #dc2626; }
+    .pantalla.error .valor { font-size: 17px; color: #dc2626; }
+  </style>
+</head>
+<body>
+
+  <div class="tarjeta">
+    <h1>🧮 Calculadora</h1>
+    <p class="subtitulo">Ingresa dos números y elige una operación</p>
+
+    <div class="campos">
+      <div>
+        <label for="numero1">Número 1</label>
+        <input type="text" id="numero1" inputmode="decimal" placeholder="Ej. 12">
+      </div>
+      <div>
+        <label for="numero2">Número 2</label>
+        <input type="text" id="numero2" inputmode="decimal" placeholder="Ej. 4">
+      </div>
+    </div>
+
+    <div class="botones">
+      <button id="btnSumar" title="Sumar">+</button>
+      <button id="btnRestar" title="Restar">−</button>
+      <button id="btnMultiplicar" title="Multiplicar">×</button>
+      <button id="btnDividir" title="Dividir">÷</button>
+    </div>
+    <button id="btnLimpiar">Limpiar</button>
+
+    <div class="pantalla" id="pantalla">
+      <p class="operacion" id="operacion"></p>
+      <p class="valor" id="resultado">0</p>
+    </div>
+  </div>
+
+  <script>
+    // ===== Referencias a elementos del DOM =====
+    const inputNumero1 = document.getElementById("numero1");
+    const inputNumero2 = document.getElementById("numero2");
+    const pantalla = document.getElementById("pantalla");
+    const textoOperacion = document.getElementById("operacion");
+    const textoResultado = document.getElementById("resultado");
+
+    // ===== Funciones de cálculo =====
+    function sumar(a, b)       { return a + b; }
+    function restar(a, b)      { return a - b; }
+    function multiplicar(a, b) { return a * b; }
+    function dividir(a, b)     { return a / b; }
+
+    // ===== Muestra un mensaje de error en la pantalla (DOM) =====
+    function mostrarError(mensaje) {
+      pantalla.className = "pantalla error";
+      textoOperacion.textContent = "Error";
+      textoResultado.textContent = mensaje;
+    }
+
+    // ===== Valida un campo: vacío o no numérico =====
+    // Devuelve el número si es válido, o null si no lo es
+    function leerNumero(input, nombreCampo) {
+      const texto = input.value.trim().replace(",", "."); // acepta coma decimal
+      input.classList.remove("invalido");
+
+      if (texto === "") {
+        input.classList.add("invalido");
+        mostrarError("El campo " + nombreCampo + " está vacío.");
+        return null;
+      }
+
+      const numero = Number(texto);
+      if (isNaN(numero)) {
+        input.classList.add("invalido");
+        mostrarError("El campo " + nombreCampo + " no es un número válido.");
+        return null;
+      }
+
+      return numero;
+    }
+
+    // ===== Función principal: valida, calcula y muestra =====
+    function calcular(operacion) {
+      const a = leerNumero(inputNumero1, "Número 1");
+      if (a === null) return;
+      const b = leerNumero(inputNumero2, "Número 2");
+      if (b === null) return;
+
+      let resultado;
+      let simbolo;
+
+      if (operacion === "sumar") {
+        resultado = sumar(a, b);
+        simbolo = "+";
+      } else if (operacion === "restar") {
+        resultado = restar(a, b);
+        simbolo = "−";
+      } else if (operacion === "multiplicar") {
+        resultado = multiplicar(a, b);
+        simbolo = "×";
+      } else if (operacion === "dividir") {
+        // Control de error: división entre cero
+        if (b === 0) {
+          inputNumero2.classList.add("invalido");
+          mostrarError("No se puede dividir entre cero.");
+          return;
+        }
+        resultado = dividir(a, b);
+        simbolo = "÷";
+      }
+
+      // Redondea para evitar decimales largos (ej. 0.1 + 0.2)
+      resultado = Math.round(resultado * 1e10) / 1e10;
+
+      // Manipulación del DOM para mostrar el resultado
+      pantalla.className = "pantalla ok";
+      textoOperacion.textContent = a + " " + simbolo + " " + b + " =";
+      textoResultado.textContent = resultado;
+
+      console.log(a + " " + simbolo + " " + b + " = " + resultado);
+    }
+
+    // ===== Limpia campos y pantalla =====
+    function limpiar() {
+      inputNumero1.value = "";
+      inputNumero2.value = "";
+      inputNumero1.classList.remove("invalido");
+      inputNumero2.classList.remove("invalido");
+      pantalla.className = "pantalla";
+      textoOperacion.textContent = "";
+      textoResultado.textContent = "0";
+      inputNumero1.focus();
+    }
+
+    // ===== Eventos click =====
+    document.getElementById("btnSumar").addEventListener("click", function () { calcular("sumar"); });
+    document.getElementById("btnRestar").addEventListener("click", function () { calcular("restar"); });
+    document.getElementById("btnMultiplicar").addEventListener("click", function () { calcular("multiplicar"); });
+    document.getElementById("btnDividir").addEventListener("click", function () { calcular("dividir"); });
+    document.getElementById("btnLimpiar").addEventListener("click", limpiar);
+  </script>
+
+</body>
+</html>
