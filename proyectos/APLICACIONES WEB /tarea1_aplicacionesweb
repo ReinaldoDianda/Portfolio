@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Promedio del estudiante</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #1e3a5f, #3b82f6);
+    }
+
+    .tarjeta {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      padding: 32px 28px;
+      border-radius: 18px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    h1 { color: #1e3a5f; font-size: 24px; text-align: center; }
+    .subtitulo { color: #64748b; font-size: 14px; text-align: center; margin: 6px 0 24px; }
+
+    label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+
+    input {
+      width: 100%;
+      padding: 11px 14px;
+      font-size: 15px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: #3b82f6; }
+
+    .campo { margin-bottom: 16px; }
+    .notas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    button {
+      width: 100%;
+      margin-top: 8px;
+      padding: 13px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      background: #3b82f6;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    button:hover { background: #2563eb; }
+    button:active { transform: scale(0.98); }
+
+    .error { color: #dc2626; font-size: 13px; margin-top: 10px; text-align: center; min-height: 18px; }
+
+    .resultado {
+      display: none;
+      margin-top: 22px;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .resultado.aprobado  { display: block; background: #dcfce7; border: 2px solid #16a34a; }
+    .resultado.reprobado { display: block; background: #fee2e2; border: 2px solid #dc2626; }
+
+    .resultado .nombre { font-size: 15px; color: #334155; }
+    .resultado .promedio { font-size: 42px; font-weight: 700; margin: 6px 0; color: #1e293b; }
+    .resultado .estado { font-size: 18px; font-weight: 700; letter-spacing: 1px; }
+    .aprobado .estado  { color: #16a34a; }
+    .reprobado .estado { color: #dc2626; }
+  </style>
+</head>
+<body>
+
+  <div class="tarjeta">
+    <h1>📘 Promedio del estudiante</h1>
+    <p class="subtitulo">Ingresa los datos y calcula si aprueba o reprueba</p>
+
+    <div class="campo">
+      <label for="nombre">Nombre del estudiante</label>
+      <input type="text" id="nombre" placeholder="Ej. Juan Pérez">
+    </div>
+
+    <div class="campo">
+      <label>Calificaciones (0 – 10)</label>
+      <div class="notas">
+        <input type="number" id="nota1" placeholder="Nota 1" min="0" max="10" step="0.01">
+        <input type="number" id="nota2" placeholder="Nota 2" min="0" max="10" step="0.01">
+        <input type="number" id="nota3" placeholder="Nota 3" min="0" max="10" step="0.01">
+      </div>
+    </div>
+
+    <button onclick="calcularPromedio()">Calcular promedio</button>
+    <p class="error" id="error"></p>
+
+    <div class="resultado" id="resultado">
+      <p class="nombre" id="resNombre"></p>
+      <p class="promedio" id="resPromedio"></p>
+      <p class="estado" id="resEstado"></p>
+    </div>
+  </div>
+
+  <script>
+    // Constantes: valores que no cambian durante el programa
+    const NOTA_MINIMA = 7;   // nota mínima para aprobar
+    const NOTA_MAXIMA = 10;  // nota máxima permitida
+
+    // Función que se ejecuta al presionar el botón
+    function calcularPromedio() {
+      // Ingreso de datos del estudiante (desde los inputs)
+      let nombre = document.getElementById("nombre").value.trim();
+      let nota1 = parseFloat(document.getElementById("nota1").value);
+      let nota2 = parseFloat(document.getElementById("nota2").value);
+      let nota3 = parseFloat(document.getElementById("nota3").value);
+
+      // Elementos de la página donde se muestran mensajes
+      const error = document.getElementById("error");
+      const caja = document.getElementById("resultado");
+
+      // Validación: nombre vacío
+      if (nombre === "") {
+        error.textContent = "Ingresa el nombre del estudiante.";
+        caja.className = "resultado";
+        return;
+      }
+
+      // Validación: notas numéricas entre 0 y 10 (operadores de comparación)
+      if (isNaN(nota1) || isNaN(nota2) || isNaN(nota3) ||
+          nota1 < 0 || nota2 < 0 || nota3 < 0 ||
+          nota1 > NOTA_MAXIMA || nota2 > NOTA_MAXIMA || nota3 > NOTA_MAXIMA) {
+        error.textContent = "Las tres notas deben estar entre 0 y 10.";
+        caja.className = "resultado";
+        return;
+      }
+
+      error.textContent = "";
+
+      // Operadores aritméticos: suma y división
+      let suma = nota1 + nota2 + nota3;
+      let promedio = suma / 3;
+      let estado;
+
+      // Estructura condicional if/else para aprobar o reprobar
+      if (promedio >= NOTA_MINIMA) {
+        estado = "APRUEBA ✅";
+        caja.className = "resultado aprobado";
+      } else {
+        estado = "REPRUEBA ❌";
+        caja.className = "resultado reprobado";
+      }
+
+      // Visualización de resultados en la consola
+      console.log("Estudiante: " + nombre);
+      console.log("Notas: " + nota1 + ", " + nota2 + ", " + nota3);
+      console.log("Suma: " + suma);
+      console.log("Promedio: " + promedio.toFixed(2));
+      console.log("Estado: " + estado);
+
+      // Visualización de resultados en la página
+      document.getElementById("resNombre").textContent = nombre;
+      document.getElementById("resPromedio").textContent = promedio.toFixed(2);
+      document.getElementById("resEstado").textContent = estado;
+    }
+  </script>
+
+</body>
+</html>
