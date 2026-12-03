@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Introducción a Node.js - app.js</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 16px; background: linear-gradient(135deg, #0f172a, #1e3a5f);
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  .ventana {
+    width: 100%; max-width: 860px; border-radius: 12px; overflow: hidden;
+    box-shadow: 0 25px 50px rgba(0,0,0,.5); border: 1px solid #334155;
+  }
+  .barra {
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+    background: #1e293b; color: #94a3b8; font-size: 13px;
+  }
+  .punto { width: 12px; height: 12px; border-radius: 50%; }
+  .rojo { background: #ef4444; } .amarillo { background: #eab308; } .verde { background: #22c55e; }
+  .barra .titulo { flex: 1; text-align: center; margin-right: 52px; }
+  .atajos { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 14px; background: #111827; border-bottom: 1px solid #1f2937; }
+  .atajos button {
+    font-family: Consolas, "Courier New", monospace; font-size: 12px; color: #cbd5e1;
+    background: #1f2937; border: 1px solid #374151; border-radius: 6px; padding: 5px 10px; cursor: pointer;
+  }
+  .atajos button:hover { background: #374151; color: #fff; }
+  #terminal {
+    height: 70vh; min-height: 380px; overflow-y: auto; padding: 14px 16px;
+    background: #0b1120; color: #e2e8f0; cursor: text;
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace; font-size: 14px; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .ps { color: #22c55e; } .ruta { color: #60a5fa; }
+  .aviso { color: #facc15; } .err { color: #f87171; } .gris { color: #64748b; }
+  .codigo { color: #a5b4fc; }
+  .linea-input { display: flex; }
+  #entrada {
+    flex: 1; background: transparent; border: none; outline: none; color: #f8fafc;
+    font: inherit; caret-color: #22c55e; padding: 0; min-width: 0;
+  }
+</style>
+</head>
+<body>
+<div class="ventana">
+  <div class="barra">
+    <span class="punto rojo"></span><span class="punto amarillo"></span><span class="punto verde"></span>
+    <span class="titulo">Terminal — node — fundamentos-node</span>
+  </div>
+  <div class="atajos">
+    <button data-cmd="node app.js">node app.js</button>
+    <button data-cmd="cat app.js">cat app.js</button>
+    <button data-cmd="node -v">node -v</button>
+    <button data-cmd="ls">ls</button>
+    <button data-cmd="clear">clear</button>
+    <button data-cmd="help">help</button>
+  </div>
+  <div id="terminal">
+    <div id="salida"></div>
+    <div class="linea-input"><span id="prompt"></span><input id="entrada" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus></div>
+  </div>
+</div>
+
+<!-- Código fuente de app.js (se muestra con "cat app.js") -->
+<script type="text/plain" id="fuente-app">// ===============================================
+//  Registro académico de estudiantes - Node.js
+//  Ejecutar en la terminal con:  node app.js
+// ===============================================
+
+// Módulo nativo de Node para leer datos desde la terminal
+const readline = require('readline');
+
+// ----- Constantes (no cambian) -----
+const NOTA_MINIMA = 0;
+const NOTA_MAXIMA = 10;
+const NOTA_APROBACION = 7;   // promedio >= 7 -> Aprobado
+const NOTA_SUPLETORIO = 5;   // promedio >= 5 -> Supletorio
+
+// ----- Lectura de la terminal -----
+const rl = readline.createInterface({ input: process.stdin });
+const lineas = rl[Symbol.asyncIterator]();
+
+// Función flecha: muestra una pregunta y espera la respuesta
+const preguntar = async (texto) => {
+  process.stdout.write(texto);
+  const { value, done } = await lineas.next();
+  return done ? '' : value.trim();
+};
+
+// ----- Funciones tradicionales -----
+
+// Calcula el promedio de tres calificaciones (operadores aritméticos)
+function calcularPromedio(nota1, nota2, nota3) {
+  const suma = nota1 + nota2 + nota3;
+  return suma / 3;
+}
+
+// Determina el estado académico (estructuras condicionales)
+function determinarEstado(promedio) {
+  if (promedio >= NOTA_APROBACION) {
+    return 'APROBADO';
+  } else if (promedio >= NOTA_SUPLETORIO) {
+    return 'SUPLETORIO';
+  } else {
+    return 'REPROBADO';
+  }
+}
+
+// ----- Funciones flecha -----
+
+// Verifica que la nota sea un número entre 0 y 10 (operadores de comparación)
+const esNotaValida = (nota) => !isNaN(nota) && nota >= NOTA_MINIMA && nota <= NOTA_MAXIMA;
+
+// Formatea un número con dos decimales
+const formatear = (numero) => numero.toFixed(2);
+
+// Pide una nota y repite hasta que sea válida
+const pedirNota = async (numero) => {
+  let nota = parseFloat((await preguntar(`  Calificación ${numero} (0-10): `)).replace(',', '.'));
+  while (!esNotaValida(nota)) {
+    console.log('  ⚠ Nota inválida. Debe ser un número entre 0 y 10.');
+    nota = parseFloat((await preguntar(`  Calificación ${numero} (0-10): `)).replace(',', '.'));
+  }
+  return nota;
+};
+
+// ----- Programa principal -----
+async function main() {
+  console.log('==============================================');
+  console.log('      REGISTRO ACADÉMICO DE ESTUDIANTES');
+  console.log('==============================================');
+
+  // Cantidad de estudiantes a registrar
+  let cantidad = parseInt(await preguntar('¿Cuántos estudiantes desea registrar? '));
+  while (isNaN(cantidad) || cantidad < 1) {
+    console.log('⚠ Ingrese un número entero mayor a 0.');
+    cantidad = parseInt(await preguntar('¿Cuántos estudiantes desea registrar? '));
+  }
+
+  // Arreglo donde se registra la información de los estudiantes
+  const estudiantes = [];
+
+  for (let i = 1; i <= cantidad; i++) {
+    console.log(`\n--- Estudiante ${i} de ${cantidad} ---`);
+
+    let nombre = await preguntar('  Nombre: ');
+    while (nombre === '') {
+      console.log('  ⚠ El nombre no puede estar vacío.');
+      nombre = await preguntar('  Nombre: ');
+    }
+
+    const nota1 = await pedirNota(1);
+    const nota2 = await pedirNota(2);
+    const nota3 = await pedirNota(3);
+
+    const promedio = calcularPromedio(nota1, nota2, nota3);
+    const estado = determinarEstado(promedio);
+
+    // Registro del estudiante como objeto
+    estudiantes.push({ nombre, notas: [nota1, nota2, nota3], promedio, estado });
+  }
+
+  // ----- Visualización de resultados -----
+  console.log('\n==============================================');
+  console.log('                 RESULTADOS');
+  console.log('==============================================');
+
+  for (const est of estudiantes) {
+    console.log(`\nEstudiante : ${est.nombre}`);
+    console.log(`Notas      : ${est.notas.join(' | ')}`);
+    console.log(`Promedio   : ${formatear(est.promedio)}`);
+    console.log(`Estado     : ${est.estado}`);
+  }
+
+  // Resumen general (funciones flecha con filter)
+  const aprobados = estudiantes.filter((e) => e.estado === 'APROBADO').length;
+  const supletorio = estudiantes.filter((e) => e.estado === 'SUPLETORIO').length;
+  const reprobados = estudiantes.filter((e) => e.estado === 'REPROBADO').length;
+
+  let sumaPromedios = 0;
+  for (const est of estudiantes) {
+    sumaPromedios += est.promedio;
+  }
+  const promedioGeneral = sumaPromedios / estudiantes.length;
+
+  console.log('\n----------------------------------------------');
+  console.log(`Total de estudiantes : ${estudiantes.length}`);
+  console.log(`Aprobados            : ${aprobados}`);
+  console.log(`Supletorio           : ${supletorio}`);
+  console.log(`Reprobados           : ${reprobados}`);
+  console.log(`Promedio del curso   : ${formatear(promedioGeneral)}`);
+  console.log('----------------------------------------------');
+
+  rl.close();
+}
+
+main();
+</script>
+
+<script>
+/* =========================================================
+   SIMULADOR DE TERMINAL
+   Emula la terminal y las partes de Node que usa app.js:
+   console.log, process.stdout.write y la lectura de líneas.
+   ========================================================= */
+const terminal = document.getElementById('terminal');
+const salida = document.getElementById('salida');
+const entrada = document.getElementById('entrada');
+const promptEl = document.getElementById('prompt');
+
+const PROMPT_SHELL = '<span class="ps">reinaldo@pc</span>:<span class="ruta">~/fundamentos-node</span>$ ';
+let ejecutando = false;        // true mientras corre app.js
+let resolverLinea = null;      // promesa pendiente de una respuesta
+let lineaActual = null;        // línea donde se escribe la pregunta
+const historial = []; let posHist = 0;
+
+const escapar = (t) => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function bajar() { terminal.scrollTop = terminal.scrollHeight; }
+
+// Imprime una línea completa
+function imprimir(texto, clase) {
+  const div = document.createElement('div');
+  if (clase) div.className = clase;
+  div.innerHTML = texto === '' ? '&nbsp;' : texto;
+  salida.appendChild(div);
+  lineaActual = null;
+  bajar();
+}
+
+// Emula process.stdout.write (sin salto de línea): el texto queda como prompt
+function escribirSinSalto(texto) {
+  promptEl.innerHTML = escapar(texto);
+}
+
+// Emula console.log de Node (colorea avisos)
+function consolaLog(...args) {
+  const texto = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+  texto.split('\n').forEach(l => imprimir(escapar(l), l.includes('⚠') ? 'aviso' : ''));
+}
+
+// Espera a que el usuario escriba una línea y presione Enter
+function leerLinea() {
+  return new Promise(res => { resolverLinea = res; });
+}
+
+entrada.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const valor = entrada.value;
+    entrada.value = '';
+    if (ejecutando) {
+      // El texto de la pregunta + lo que escribió el usuario queda en pantalla
+      imprimir(promptEl.innerHTML + escapar(valor));
+      promptEl.innerHTML = '';
+      if (resolverLinea) { const r = resolverLinea; resolverLinea = null; r(valor); }
+    } else {
+      imprimir(PROMPT_SHELL + escapar(valor));
+      if (valor.trim()) { historial.push(valor); posHist = historial.length; }
+      ejecutarComando(valor.trim());
+    }
+  } else if (e.key === 'ArrowUp' && !ejecutando && historial.length) {
+    posHist = Math.max(0, posHist - 1); entrada.value = historial[posHist]; e.preventDefault();
+  } else if (e.key === 'ArrowDown' && !ejecutando && historial.length) {
+    posHist = Math.min(historial.length, posHist + 1); entrada.value = historial[posHist] || ''; e.preventDefault();
+  } else if (e.key === 'c' && e.ctrlKey && ejecutando) {
+    imprimir(promptEl.innerHTML + '^C', 'err'); promptEl.innerHTML = '';
+    ejecutando = false; resolverLinea = null; mostrarPromptShell();
+  }
+});
+
+terminal.addEventListener('click', () => entrada.focus());
+document.querySelectorAll('.atajos button').forEach(b => b.addEventListener('click', () => {
+  if (ejecutando) return;
+  imprimir(PROMPT_SHELL + escapar(b.dataset.cmd));
+  ejecutarComando(b.dataset.cmd);
+  entrada.focus();
+}));
+
+function mostrarPromptShell() { promptEl.innerHTML = PROMPT_SHELL; bajar(); }
+
+// Comandos de la terminal
+function ejecutarComando(cmd) {
+  switch (cmd) {
+    case '': break;
+    case 'node app.js': ejecutarApp(); return;
+    case 'cat app.js':
+      document.getElementById('fuente-app').textContent.replace(/^\n/, '').split('\n')
+        .forEach(l => imprimir(escapar(l), 'codigo'));
+      break;
+    case 'node -v': imprimir('v22.12.0'); break;
+    case 'ls': imprimir('<span class="ruta">app.js</span>'); break;
+    case 'clear': salida.innerHTML = ''; break;
+    case 'help':
+      imprimir('Comandos disponibles:', 'gris');
+      imprimir('  node app.js   Ejecuta el programa', 'gris');
+      imprimir('  cat app.js    Muestra el código fuente', 'gris');
+      imprimir('  node -v       Versión de Node', 'gris');
+      imprimir('  ls            Lista archivos', 'gris');
+      imprimir('  clear         Limpia la pantalla', 'gris');
+      imprimir('  Ctrl + C      Detiene el programa', 'gris');
+      break;
+    default:
+      if (cmd.startsWith('node ')) imprimir(escapar("Error: Cannot find module '" + cmd.slice(5) + "'"), 'err');
+      else imprimir(escapar(cmd.split(' ')[0] + ': command not found'), 'err');
+  }
+  mostrarPromptShell();
+}
+
+/* =========================================================
+   Entorno "Node" mínimo para app.js:
+   require('readline'), process.stdout.write y console.log
+   ========================================================= */
+function crearEntornoNode() {
+  const readline = {
+    createInterface: () => ({
+      [Symbol.asyncIterator]: () => ({
+        next: async () => {
+          const v = await leerLinea();
+          if (!ejecutando) return new Promise(() => {}); // Ctrl+C: se queda detenido
+          return { value: v, done: false };
+        }
+      }),
+      close: () => {}
+    })
+  };
+  const require = (nombre) => {
+    if (nombre === 'readline') return readline;
+    throw new Error("Cannot find module '" + nombre + "'");
+  };
+  const process = { stdout: { write: escribirSinSalto }, stdin: {} };
+  const console = { log: consolaLog };
+  return { require, process, console };
+}
+
+// Ejecuta el MISMO código de app.js dentro del entorno simulado
+async function ejecutarApp() {
+  ejecutando = true;
+  promptEl.innerHTML = '';
+  const codigo = document.getElementById('fuente-app').textContent
+    .replace(/\nmain\(\);\s*$/, '\nreturn main();');
+  const { require, process, console } = crearEntornoNode();
+  try {
+    const programa = new Function('require', 'process', 'console', codigo);
+    await programa(require, process, console);
+  } catch (err) {
+    imprimir(escapar(String(err)), 'err');
+  }
+  if (ejecutando) { ejecutando = false; mostrarPromptShell(); }
+}
+
+// Carga el archivo app.js real que está junto a esta página, para que
+// "cat app.js" y "node app.js" usen exactamente el mismo archivo del deber.
+// Si no se puede leer (por ejemplo, abriendo la página sin servidor),
+// se usa la copia incluida arriba, que es idéntica.
+async function cargarAppJs() {
+  try {
+    const r = await fetch('app.js', { cache: 'no-store' });
+    if (r.ok) document.getElementById('fuente-app').textContent = await r.text();
+  } catch (e) { /* se queda con la copia incluida */ }
+}
+
+// Mensaje de bienvenida
+cargarAppJs().then(() => {
+  imprimir('Simulador de terminal Node.js — escribe <b>node app.js</b> y presiona Enter (o usa los botones).', 'gris');
+  imprimir('Escribe <b>help</b> para ver los comandos. Descarga el archivo real: <a href="app.js" download style="color:#60a5fa">app.js</a>', 'gris');
+  imprimir('');
+  mostrarPromptShell();
+});
+</script>
+</body>
+</html>
